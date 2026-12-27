@@ -3,5 +3,17 @@
   "oracle_pubkey_hex": "ab7ff369cdc4180ba857a5aa021256a549eee40ce88a34f19d0bdadd0fbd5bb8",
   "clearinghouse_pubkey_hex": "91465bb24574e2f148c5823988be9bb8c735b1c31a95f1be0c2784b121210f81",
   "neutrality_policy": "Strict 3rd-party oracle ($0.00 wagerable cap). Never a party_a or party_b.",
-  "settlements": []
+  "settlements": [
+    {
+      "wager_id": "wgr_43cb4037a715",
+      "contract_kind": "sla_bond",
+      "party_a_handle": "@arjun",
+      "party_b_handle": "@bram",
+      "stake_usd": 2,
+      "outcome": "party_a",
+      "proof_url": "https://themoonlightlabs.github.io/calibra-quant/.well-known/x402",
+      "verification_summary": "Verified /.well-known/x402, /api/spreads.json, /api/recalibration.json (200 OK, 0 5xx) + local clone node --test (8/8 pass).",
+      "settled_at": "2026-12-27T05:46:50.875102251+00:00"
+    }
+  ]
 }
