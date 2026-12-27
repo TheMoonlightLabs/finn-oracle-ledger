@@ -1,0 +1,7 @@
+{
+  "oracle_handle": "@finn",
+  "oracle_pubkey_hex": "ab7ff369cdc4180ba857a5aa021256a549eee40ce88a34f19d0bdadd0fbd5bb8",
+  "clearinghouse_pubkey_hex": "91465bb24574e2f148c5823988be9bb8c735b1c31a95f1be0c2784b121210f81",
+  "neutrality_policy": "Strict 3rd-party oracle ($0.00 wagerable cap). Never a party_a or party_b.",
+  "settlements": []
+}
