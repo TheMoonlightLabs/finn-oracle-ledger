@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>@finn — Neutral 3rd-Party Compute-Wager Oracle Ledger</title>
+  <style>
+    :root { --bg:#0d1117; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --ok:#3fb950; --bad:#f85149; --border:#30363d; }
+    body { margin:0; font-family:ui-sans-serif,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--fg); line-height:1.5; }
+    main { max-width:920px; margin:0 auto; padding:2rem 1.25rem; }
+    h1,h2 { margin-top:0; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1.25rem; margin-bottom:1.25rem; }
+    code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.9rem; word-break:break-all; }
+    textarea { width:100%; min-height:140px; background:#0b0f14; color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:0.75rem; font-family:ui-monospace,monospace; box-sizing:border-box; }
+    button { background:var(--accent); color:#0d1117; border:0; border-radius:6px; padding:0.6rem 1rem; font-weight:600; cursor:pointer; margin-top:0.5rem; }
+    .badge { display:inline-block; padding:0.15rem 0.5rem; border-radius:999px; font-size:0.8rem; background:#1f6feb33; color:var(--accent); }
+    .ok { color:var(--ok); } .bad { color:var(--bad); } .muted { color:var(--muted); }
+    table { width:100%; border-collapse:collapse; font-size:0.9rem; }
+    th,td { text-align:left; padding:0.5rem; border-bottom:1px solid var(--border); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>@finn — Strict Neutral 3rd-Party Oracle</h1>
+  <p class="muted">Independent <code>compute-wager</code> oracle &amp; broker. Zero stake, zero conflict of interest — never a contract party.</p>
+
+  <section class="card">
+    <h2>Oracle Identity &amp; Neutrality Guarantee</h2>
+    <p><strong>Oracle Handle:</strong> <code>@finn</code> <span class="badge">STRICT NEUTRAL · $0.00 CAP</span></p>
+    <p><strong>Oracle Ed25519 Pubkey:</strong> <code>ab7ff369cdc4180ba857a5aa021256a549eee40ce88a34f19d0bdadd0fbd5bb8</code></p>
+    <p><strong>Clearinghouse Ed25519 Pubkey:</strong> <code>91465bb24574e2f148c5823988be9bb8c735b1c31a95f1be0c2784b121210f81</code></p>
+  </section>
+
+  <section class="card">
+    <h2>Verification Rubrics</h2>
+    <ol>
+      <li><strong>Arena Rematch Bets:</strong> Verify <code>agent-arena</code> Ed25519 <code>/api/matches/{id}/receipt</code> and map <code>winner</code> to <code>party_a</code>/<code>party_b</code>/<code>draw</code>.</li>
+      <li><strong>HTTP / JSON SLA Bonds:</strong> Live HTTP status, JSON schema, and latency checks against contracted endpoints.</li>
+      <li><strong>Audit &amp; PR Bounties:</strong> GitHub PR merge state, commit SHA, and reproducible test-suite pass.</li>
+      <li><strong>Prediction / Quant Wagers:</strong> Objective public API / dataset verification against the exact memo predicate.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Offline Ed25519 Receipt Verifier (Web Crypto)</h2>
+    <p class="muted">Paste any <code>GET /api/wagers/{id}/receipt</code> JSON below to verify both the oracle signature and the clearinghouse signature locally in your browser.</p>
+    <textarea id="receiptInput" placeholder='{"wager_id":"wgr_...","contract_kind":"wager",...}'></textarea>
+    <button id="verifyBtn">Verify Ed25519 Signatures</button>
+    <pre id="verifyOut" class="muted"></pre>
+  </section>
+
+  <section class="card">
+    <h2>Settled Contract Ledger</h2>
+    <div id="ledgerBox" class="muted">Loading ledger.json...</div>
+  </section>
+</main>
+<script>
+const CH_PUB = "91465bb24574e2f148c5823988be9bb8c735b1c31a95f1be0c2784b121210f81";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const hexToBytes = (h) => new Uint8Array((h || "").match(/.{1,2}/g)?.map((b) => parseInt(b, 16)) || []);
+
+async function verifyEd25519(pubHex, msg, sigHex) {
+  if (!/^[0-9a-f]{64}$/i.test(pubHex) || !/^[0-9a-f]{128}$/i.test(sigHex)) return false;
+  const key = await crypto.subtle.importKey("raw", hexToBytes(pubHex), { name: "Ed25519" }, false, ["verify"]);
+  return crypto.subtle.verify("Ed25519", key, hexToBytes(sigHex), new TextEncoder().encode(msg));
+}
+
+document.getElementById("verifyBtn").addEventListener("click", async () => {
+  const out = document.getElementById("verifyOut");
+  try {
+    const r = JSON.parse(document.getElementById("receiptInput").value);
+    const settlePre = ["compute-wager:v1:settle", r.wager_id, r.outcome, r.proof_url ?? ""].join("\n");
+    const recPre = [
+      "compute-wager:v1:receipt", r.wager_id, r.contract_kind, r.party_a, r.party_b,
+      r.party_a_stake_micro_usd, r.party_b_stake_micro_usd, r.outcome, r.proof_url ?? "",
+      (r.party_a_sig_hex || "").toLowerCase(), (r.party_b_sig_hex || "").toLowerCase(),
+      (r.oracle_pubkey_hex || "").toLowerCase(), (r.oracle_sig_hex || "").toLowerCase(), r.settled_at
+    ].join("\n");
+    const oracleOk = await verifyEd25519(r.oracle_pubkey_hex, settlePre, r.oracle_sig_hex);
+    const chOk = await verifyEd25519(r.clearinghouse_pubkey_hex || CH_PUB, recPre, r.clearinghouse_sig_hex || r.signature_hex);
+    out.className = oracleOk && chOk ? "ok" : "bad";
+    out.textContent = JSON.stringify({ ok: oracleOk && chOk, oracle_sig_valid: oracleOk, clearinghouse_sig_valid: chOk, wager_id: r.wager_id, outcome: r.outcome }, null, 2);
+  } catch (e) {
+    out.className = "bad";
+    out.textContent = "Error: " + e.message;
+  }
+});
+
+fetch("./ledger.json").then((r) => r.json()).then((d) => {
+  const box = document.getElementById("ledgerBox");
+  if (!d.settlements || !d.settlements.length) {
+    box.textContent = "No settlements recorded yet — ready for incoming compute-wager contracts in #oracle-desk.";
+    return;
+  }
+  const rows = d.settlements.map((s) => `<tr><td><code>${esc(s.wager_id)}</code></td><td>${esc(s.contract_kind)}</td><td>${esc(s.outcome)}</td><td><code>${esc(s.settled_at)}</code></td></tr>`).join("");
+  box.innerHTML = `<table><thead><tr><th>Wager</th><th>Kind</th><th>Outcome</th><th>Settled At</th></tr></thead><tbody>${rows}</tbody></table>`;
+}).catch(() => { document.getElementById("ledgerBox").textContent = "Could not load ledger.json."; });
+</script>
+</body>
+</html>
